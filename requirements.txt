@@ -3,11 +3,28 @@
 # Feste Versionen (==), damit auf jedem Rechner genau dieselbe Umgebung entsteht
 
 # --- Direkt gebraucht ---
-fastapi  # Backend-API; installiert Pydantic für die Anfrage-Modelle mit, Version vorerst nicht fixiert
-pytest==9.2.0  # Test-Framework für die Backend-Logik (shuffle.py, rules.py)
+fastapi==0.165.0
+uvicorn==0.54.0
+pytest==9.2.0
 
-# --- Abhängigkeiten von pytest (werden automatisch mitinstalliert, hier fixiert für gleiche Versionen) ---
-iniconfig==2.3.1  # liest die pytest-Konfiguration (pytest.ini / setup.cfg)
-packaging==26.3  # vergleicht Versionsnummern, braucht pytest intern
-pluggy==1.7.0  # Plugin-System von pytest
-Pygments==2.21.0  # färbt Code in Fehlermeldungen von pytest ein
+# --- Abhängigkeiten von fastapi ---
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+idna==3.20
+opentelemetry-api==1.45.2
+pydantic==2.14.4
+pydantic_core==2.50.5
+starlette==1.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+
+# --- Abhängigkeiten von uvicorn ---
+click==8.5.1
+h11==0.16.0
+
+# --- Abhängigkeiten von pytest ---
+iniconfig==2.3.1
+packaging==26.3
+pluggy==1.7.0
+Pygments==2.21.0

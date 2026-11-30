@@ -82,8 +82,9 @@ def create_cards(data: createCards):
     Die Karten sind ganze Karten-Dictionaries aus memory.CARDS, nicht nur IDs.
     Fehler: 404, wenn der Raum nicht existiert.
     """
-    if data.roomId in memory.rooms:
-        colors = memory.rooms[data.roomId]["playerColors"]
+    roomId = data.roomId.strip()
+    if roomId in memory.rooms:
+        colors = memory.rooms[roomId]["playerColors"]
         stacks = {}
         # Jeder Spieler bekommt nur Karten mit seiner Farbe als Besitzer (owner), siehe shuffle.getPlayerCards()
         for color in colors:
@@ -94,7 +95,7 @@ def create_cards(data: createCards):
                 "handCards": handCards
             }
 
-        memory.rooms[data.roomId]["stacks"] = stacks  # überschreibt bereits verteilte Stapel, ein erneuter Aufruf mischt also neu
+        memory.rooms[roomId]["stacks"] = stacks  # überschreibt bereits verteilte Stapel, ein erneuter Aufruf mischt also neu
 
 
         return {"stacks": stacks, "playerColors": colors}

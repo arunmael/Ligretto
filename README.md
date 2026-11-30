@@ -31,7 +31,6 @@ Beide Terminals offen lassen. Mit **Ctrl+C** im jeweiligen Terminal stoppst du d
 python3 -m venv .venv # erstellt eine eigene Python-Umgebung, falls noch keine vorhanden ist
 source .venv/bin/activate # installiert die Pakete anschliessend in die Projektumgebung
 python -m pip install -r requirements.txt # installiert die aufgeführten Projektabhängigkeiten
-python -m pip install uvicorn # ergänzt den Server, der bisher in requirements.txt fehlt (BUG-023)
 ```
 
 Online-Multiplayer-Version des Kartenspiels Ligretto im Browser.

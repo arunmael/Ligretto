@@ -15,7 +15,8 @@ import { backendFetch } from "./fetch.js"
 export function getSubmitValues() {
     const roomIdInputField = document.querySelector("#roomIdInput");
     const chosenColor = document.querySelector("#chosenColor");
-    const roomId = roomIdInputField.value;
+    let roomId = roomIdInputField.value;
+    roomId = roomId.trim()
     const color = chosenColor.value;
     return { color, roomId }
 }
@@ -65,8 +66,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const startGameButton = document.querySelector("#startGame")
     const returnToStartScreen = document.querySelector("#joinOtherLobbey")
     let allWaitingScreenItems = document.querySelectorAll("#loadingScreen > *")
-    const falseJoinCodeButton = document.querySelector("#FalseJoinCodeButton")
-    const unkownErrorButton = document.querySelector("#unkownErrorButton")
     const displayRoomCode = document.querySelector("#displayRoomCode")
     // Ausserhalb der Listener, weil der "Starte das Spiel"-Button sie später braucht.
     // Gesetzt werden sie beim Beitreten bzw. beim Erstellen eines Raums.
@@ -95,8 +94,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (response.ok) { 
             data = await response.json(); // Antwort des Backends: {"roomId": ..., "color": ...}
             console.log(data);
-            const roomCode = data["roomId"]
-            displayRoomCode.textContent = roomCode
+            roomId = data["roomId"]
+            roomId = roomId.trim()
+            displayRoomCode.textContent = roomId
             openLobbyScreen()
         } else {
             console.log(response)
@@ -132,8 +132,9 @@ document.addEventListener("DOMContentLoaded", () => {
             data = await response.json(); // enthält die neue RoomID, die der Spieler weitergeben muss
             roomId = data["roomId"] // beim Erstellen kommt die RoomID vom Backend, nicht aus dem Eingabefeld
             console.log(data)
-            const roomCode = data["roomId"]
-            displayRoomCode.textContent = roomCode
+            roomId = data["roomId"]
+            roomId = roomId.trim()
+            displayRoomCode.textContent = roomId
             openLobbyScreen()
         } else {
             const showUnkownError = document.querySelector("#showUnkownError")
@@ -145,16 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    falseJoinCodeButton.addEventListener("click", () => {
-        document.getElementById('FalseJoinCodeDialog').close();
-    });
 
-    unkownErrorButton.addEventListener("click", () => {
-        document.getElementById('unkownErrorDialog').close();
-    });
-
-
-    // "Starte das Spiel": öffnet die Spielseite mit dem gemerkten Raum und der gewählten Farbe.
     startGameButton.addEventListener("click", () => {
         startGame(roomId, color)
     });
