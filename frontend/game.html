@@ -55,6 +55,17 @@
                 <div class="handCardsClosed" id="handCardsBottomClosed"></div>
                 <div class="handCardsOpen" id="handCardsBottomOpen"></div>
             </div>
+             <dialog id="FalseJoinCodeDialog">
+                <h3>Raum nicht gefunden</h3>
+                <p>Der Raum konnte nicht gefunden werden, bitte probiere es mit einem anderen Code</p>
+                <button id="FalseJoinCodeButton" type="button" onclick="document.getElementById('FalseJoinCodeDialog').close()">Schliessen</button>
+            </dialog>
+            <dialog id="unkownErrorDialog">
+                <h3>Ein Fehler ist aufgetreten</h3>
+                <p>Bitte probiere es erneut ein Fehler ist aufgetreten</p>
+                <p id="showUnkownError"></p>
+                <button id="unkownErrorButton" type="button" onclick="document.getElementById('unkownErrorDialog').close()">Schliessen</button>
+            </dialog>
         </main>
         <footer>
             <p>Gemacht von Arun©</p>

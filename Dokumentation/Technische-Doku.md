@@ -4,7 +4,7 @@
 
 Diese Datei beschreibt den **aktuellen Aufbau** des Projekts: welche Dateien es gibt, was die Funktionen machen und wie sie zusammenspielen. Sie wird nur angepasst, wenn sich am Aufbau etwas ändert (siehe Abschnitt 12). Einzelne Änderungen und Bugfixes stehen im Änderungsprotokoll von `Dokumentation.md` und in der Git-Historie.
 
-Stand: 27.11.2026
+Stand: 28.11.2026
 
 ---
 
@@ -14,7 +14,7 @@ Ligretto ist ein Kartenspiel für mehrere Spieler, das im Browser laufen soll. J
 
 **Aktueller Stand:**
 - **Frontend:** `create-stack.js` holt Startstapel vom Backend und enthält den Aufbau für bis zu vier Spieler. Die Anbindung in `main.js` ist noch unvollständig. Der fehlende `CARDS`-Export verhindert das Laden der Spielseite (BUG-029); danach blockiert die alte Aufrufschnittstelle den Aufbau (BUG-025).
-- **Startseite:** Nach erfolgreichem Beitreten oder Erstellen blendet `login.js` das Formular aus und zeigt einen Wartescreen mit „Starte das Spiel“ und „Geh zurück in die Lobby“. Beim Erstellen fehlen dem Start-Button RoomID und Farbe (BUG-032).
+- **Startseite:** Nach erfolgreichem Beitreten oder Erstellen blendet `login.js` das Formular aus und zeigt einen Wartescreen mit der RoomID, „Starte das Spiel“ und „Geh zurück in die Lobby“. Fehler des Backends werden in einem Dialog angezeigt.
 - **Backend:** Python-Module für Kartenliste, Kartenverteilung, Spielregeln und Punktezählung. Die FastAPI-Routen verwalten Räume und Startstapel im Arbeitsspeicher und lassen sich starten.
 
 | Bereich | Technik |
@@ -108,7 +108,7 @@ Ligretto/
 
 ## 4. Ablauf
 
-1. **Startseite:** `login.js` schickt RoomID und Farbe an `/joinRoom` beziehungsweise nur die Farbe an `/createRoom`. Bei Erfolg ruft es `openLobbyScreen()` auf: Die Formularelemente werden ausgeblendet, der Wartescreen `#loadingScreen` eingeblendet. Bei Fehlern fehlt eine sichtbare Meldung.
+1. **Startseite:** `login.js` schickt RoomID und Farbe an `/joinRoom` beziehungsweise nur die Farbe an `/createRoom`. Bei Erfolg schreibt es die RoomID aus der Antwort in `#displayRoomCode` und ruft `openLobbyScreen()` auf: Die Formularelemente werden ausgeblendet, der Wartescreen `#loadingScreen` eingeblendet. Bei einer Fehlerantwort öffnet es einen Dialog: beim Beitreten mit `404` `#FalseJoinCodeDialog` („Raum nicht gefunden“), sonst `#unkownErrorDialog` mit dem Inhalt der Antwort (zeigt zurzeit `[object Object]`, BUG-034). Ist das Backend nicht erreichbar oder die Antwort kein JSON, erscheint kein Dialog (BUG-018).
 2. **Wartescreen:** „Starte das Spiel“ (`#startGame`) ruft `startGame(roomId, color)` auf und leitet mit `game.html?roomId=...&color=...` weiter. Der Button ist für alle Spieler sichtbar und startet nur das Spiel im eigenen Browser; andere Spieler werden nicht benachrichtigt. „Geh zurück in die Lobby“ (`#joinOtherLobbey`) ruft `joinOtherLobby()` auf und zeigt wieder das Formular; im Backend bleibt der Spieler im Raum eingetragen (BUG-033).
 3. **Spielseite:** `game.html` lädt `main.js`, das `rules.js` importiert. Dessen fehlender `CARDS`-Import stoppt das Laden bereits vor der Registrierung von `DOMContentLoaded` (BUG-029).
 4. **Noch nicht angepasster Einstieg:** Der vorhandene Listener liest `color` und `roomId`, prüft die Farbe und ruft danach die entfernte Funktion `createStartStack()` auf. Auch sein anschliessender Aufruf von `createDOMStack()` verwendet die alte Signatur. Dieser Code erreicht deshalb noch keinen funktionierenden Spielaufbau (BUG-025).
@@ -140,7 +140,8 @@ Es gibt 4 Besitzer × 4 Farben × 10 Werte = **160 Karten**. Die vollständige L
 | Element | ID / Klasse | Beispiel |
 |---|---|---|
 | Startseite: Formular | ID `loginForm`, Felder `roomIdInput` und `chosenColor`, Buttons `submitRoomId` und `createRoomButton` | |
-| Startseite: Wartescreen | ID `loadingScreen`, Buttons `startGame` und `joinOtherLobbey` | Kinder werden über das Attribut `hidden` ein- und ausgeblendet |
+| Startseite: Wartescreen | ID `loadingScreen`, Absatz `displayRoomCode` (RoomID), Buttons `startGame` und `joinOtherLobbey` | Kinder werden über das Attribut `hidden` ein- und ausgeblendet |
+| Startseite: Fehlerdialoge | `<dialog>` `FalseJoinCodeDialog` mit Button `FalseJoinCodeButton`; `<dialog>` `unkownErrorDialog` mit Absatz `showUnkownError` und Button `unkownErrorButton` | geöffnet mit `showModal()`, geschlossen über die Listener in `login.js`; die `onclick`-Attribute verweisen auf eine nicht vorhandene ID `errorDialog` (BUG-035) |
 | Kartenbild | ID `image` + Karten-ID | `imageyellow-green-5` |
 | offener Kartenplatz | ID `openCard` + Karten-ID, Klasse `openCardsElement` | `openCardyellow-green-5` |
 | Bild einer offenen Karte | Klasse `openCardImage` | |
@@ -179,7 +180,7 @@ Die vorhandene Verschiebelogik arbeitet wie folgt: Wenn eine Karte gelegt wird, 
 | `joinOtherLobby()` | Gegenstück: blendet das Formular wieder ein und den Wartescreen aus; keine Anfrage ans Backend |
 | `startGame(roomId, color)` | leitet zu `game.html?roomId=...&color=...` weiter (Werte mit `encodeURIComponent`) |
 
-Der `DOMContentLoaded`-Listener blendet zuerst den Wartescreen aus und hält `data`, `color` und `roomId` als gemeinsame Variablen für alle Listener. Die beiden Formular-Listener sind `async` und schicken per `POST` JSON ans Backend: „Beitreten“ schickt `{ color, roomId }` an `http://localhost:8000/joinRoom` und setzt dabei die gemeinsamen `color` und `roomId`, „Erstelle einen neuen Room“ schickt nur `{ color }` an `http://localhost:8000/createRoom` und verwendet eine eigene lokale `color`. Ist `response.ok`, wird die Antwort in `data` gespeichert, mit `console.log` ausgegeben und `openLobbyScreen()` aufgerufen. Bei einem Fehler gibt „Beitreten“ die Antwort nur mit `console.log` aus, „Erstellen“ macht nichts. Der Klick auf `#startGame` ruft `startGame(roomId, color)` mit den gemeinsamen Variablen auf, die nach dem Erstellen nicht gesetzt sind (BUG-032). Der Klick auf `#joinOtherLobbey` ruft `joinOtherLobby()` auf. `login.js` verwendet kein `sessionStorage`.
+Der `DOMContentLoaded`-Listener blendet zuerst den Wartescreen aus und hält `data`, `color` und `roomId` als gemeinsame Variablen für alle Listener. Die beiden Formular-Listener sind `async` und schicken per `POST` JSON ans Backend: „Beitreten“ schickt `{ color, roomId }` an `http://localhost:8000/joinRoom` und setzt dabei die gemeinsamen `color` und `roomId`, „Erstelle einen neuen Room“ schickt nur `{ color }` an `http://localhost:8000/createRoom`, setzt die gemeinsame `color` und übernimmt `roomId` aus der Antwort. Ist `response.ok`, wird die Antwort in `data` gespeichert, mit `console.log` ausgegeben, `data.roomId` in `#displayRoomCode` geschrieben und `openLobbyScreen()` aufgerufen. Beim Beitreten bleibt die gemeinsame `roomId` die ungetrimmte Eingabe (BUG-036). Bei einer Fehlerantwort öffnet „Beitreten“ bei `404` `#FalseJoinCodeDialog`, sonst wie „Erstellen“ `#unkownErrorDialog`; dafür wird `await response.json()` in `#showUnkownError` geschrieben. Netzwerkfehler und Antworten ohne JSON werden nicht abgefangen (BUG-018). Die Buttons `#FalseJoinCodeButton` und `#unkownErrorButton` schliessen ihren Dialog mit `close()`. Der Klick auf `#startGame` ruft `startGame(roomId, color)` mit den gemeinsamen Variablen auf. Der Klick auf `#joinOtherLobbey` ruft `joinOtherLobby()` auf. `login.js` verwendet kein `sessionStorage`.
 
 `login.css` enthält eine Regel `[hidden] { display: none !important; }`, damit ausgeblendete Elemente nicht durch andere `display`-Regeln (z. B. `form * { display: block }`) wieder sichtbar werden. `#loadingScreen` liegt im Raster von `main` in Spalte 2, Zeile 2.
 
@@ -348,9 +349,11 @@ Start: `uvicorn backend.connection.routes:app` im Projektordner (Abschnitt 2).
 
 | Route | Funktion | Body | Erfolg | Fehler |
 |---|---|---|---|---|
-| `POST /joinRoom` | `join_room(data)` | `joinRoomRequest` | `200` `{ roomId, color }`, Farbe wird in `playerColors` eingetragen, `tenStack[color] = 10` | `400` leere Eingabe oder Farbe nicht in `acceptedColors`, `404` Raum nicht gefunden, `409` Farbe im Raum schon vergeben |
+| `POST /joinRoom` | `join_room(data)` | `joinRoomRequest` | `200` `{ roomId, color }` mit getrimmter RoomID, Farbe wird in `playerColors` eingetragen, `tenStack[color] = 10` | `400` „Bitte eine Farbe auswählen.“ bei leerer Farbe, „Bitte eine RoomID eingeben“ bei leerer RoomID, „Diese Farbe ist nicht erlaubt.“ bei Farbe ausserhalb von `acceptedColors`; `404` Raum nicht gefunden, `409` Farbe im Raum schon vergeben |
 | `POST /createRoom` | `create_room(data)` | `roomRequestBase` | `200` `{ roomId, color }` mit neuer RoomID, Raum wird in `rooms` angelegt | `400` leere Farbe oder Farbe nicht in `acceptedColors` |
 | `POST /createCards` | `create_cards(data)` | `createCards` | `200` `{ stacks, playerColors }`: Farben in Raumreihenfolge und für jede Farbe in `playerColors` die mit `getDivideStack()` gemischten Stapel `tenStack` (10), `openCards` (3) und `handCards` (27), gespeichert unter `rooms[roomId]["stacks"]` | `404` Raum nicht gefunden |
+
+`join_room()` entfernt Leerzeichen vor und nach der RoomID mit `strip()`, bevor der Raum gesucht wird. `create_cards()` trimmt nicht.
 
 `create_room()` erzeugt die RoomID selbst mit `createRoomID()` und würfelt neu, solange sie schon in `rooms` vorkommt. Eine mitgeschickte `roomId` wird ignoriert.
 
@@ -372,12 +375,12 @@ Start: `uvicorn backend.connection.routes:app` im Projektordner (Abschnitt 2).
 
 ## 11. Bekannte Einschränkungen
 
-- Wer einen Raum erstellt, kann das Spiel über den Wartescreen nicht starten, weil RoomID und Farbe fehlen (BUG-032). „Geh zurück in die Lobby“ meldet den Spieler im Backend nicht ab (BUG-033). Der Start-Button ist für alle sichtbar und startet nur den eigenen Browser.
+- „Geh zurück in die Lobby“ meldet den Spieler im Backend nicht ab (BUG-033). Der Start-Button ist für alle sichtbar und startet nur den eigenen Browser.
 - Das Frontend-Regelmodul importiert die entfernte lokale Kartenliste (BUG-029). Der Einstieg verwendet ausserdem noch die entfernte Funktion `createStartStack()` und die alte Signatur von `createDOMStack()` (BUG-025).
 - Spielzüge und Spielstände werden nicht zwischen Browsern synchronisiert. Es gibt noch kein durchgängiges Multiplayer-Spiel.
 - `/createCards` mischt bei jedem Aufruf alle Raumstapel neu; ein kontrollierter, gemeinsamer Spielstart fehlt (BUG-026).
-- Fehler beim Beitreten und Erstellen werden dem Spieler nicht angezeigt. Beim Stapelabruf gibt es ebenfalls nur eine Konsolenmeldung für HTTP-Fehler; Netzwerkfehler werden nicht abgefangen.
-- Die RoomID wird weder im Wartescreen noch auf der Spielseite angezeigt, beim Erstellen nur in der Konsole (BUG-019).
+- Der allgemeine Fehlerdialog der Startseite zeigt `[object Object]` statt der Meldung des Backends (BUG-034). Ist das Backend nicht erreichbar oder antwortet es ohne JSON, erscheint kein Dialog (BUG-018). Beim Stapelabruf gibt es nur eine Konsolenmeldung für HTTP-Fehler; Netzwerkfehler werden nicht abgefangen.
+- Die RoomID wird im Wartescreen angezeigt, auf der Spielseite nicht.
 - Räume liegen nur im Arbeitsspeicher und werden nie gelöscht. Beispielräume und erzeugte Räume verwenden unterschiedliche Stapelformate (BUG-021, BUG-027).
 - Handkarten lassen sich noch nicht aufdecken oder spielen; `handCards…Open` wird nicht verwendet. Die Rückseitenbilder erhalten derzeit dieselbe ID (BUG-031).
 - `rules.html` ist leer. `notes.js` ist eine nicht eingebundene, nicht ausführbare Sammlung von Codefragmenten (BUG-030).

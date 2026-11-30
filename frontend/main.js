@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(window.location.search);
     const owner = params.get("color");
     const roomId = params.get("roomId") // wird noch nicht verwendet, später für die Anfragen ans Backend gedacht
+    const unkownErrorButton = document.querySelector("#unkownErrorButton")
     
     if (!["blue", "green", "pink", "yellow"].includes(owner)) {
         alert("Etwas ist Schief gelaufen")
@@ -135,5 +136,9 @@ document.addEventListener("DOMContentLoaded", () => {
             activeField.style.border = "2px solid black";
             activeField = null;
         }
+    });
+
+    unkownErrorButton.addEventListener("click", () => {
+        document.getElementById('unkownErrorDialog').close();
     });
 });

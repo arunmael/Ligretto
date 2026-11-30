@@ -19,7 +19,7 @@
             <!-- Login: RoomID und Farbe wählen, login.js schickt sie ans Backend und übergibt sie per URL an game.html -->
             <form id="loginForm">
                 <label for="roomIdInput">Gib die RoomID ein</label>
-                <input type="text" name="roomId" id="roomIdInput" placeholder="zb. 1A34">
+                <input type="text" name="roomId" id="roomIdInput" placeholder="zb. 123456">
                 <label for="chosenColor">Wähle dein Kartenfarbe</label>
                 <select name="chosenColor" id="chosenColor">
                     <option value="blue">Blau</option>
@@ -35,9 +35,21 @@
             <!-- Warteraum: erscheint nach erfolgreichem Beitreten oder Erstellen anstelle des Formulars (login.js, openLobbyScreen) -->
             <div id="loadingScreen">
                 <h3>Starte das Spiel sobald alle Spieler bereit sind</h3>
+                <p id="displayRoomCode"></p>
                 <button type="button" id="startGame">Starte das Spiel</button>
                 <button type="button" id="joinOtherLobbey">Geh zurück in die Lobby</button>
             </div>
+            <dialog id="FalseJoinCodeDialog">
+                <h3>Raum nicht gefunden</h3>
+                <p>Der Raum konnte nicht gefunden werden, bitte probiere es mit einem anderen Code</p>
+                <button id="FalseJoinCodeButton" type="button" onclick="document.getElementById('FalseJoinCodeDialog').close()">Schliessen</button>
+            </dialog>
+            <dialog id="unkownErrorDialog">
+                <h3>Ein Fehler ist aufgetreten</h3>
+                <p>Bitte probiere es erneut ein Fehler ist aufgetreten</p>
+                <p id="showUnkownError"></p>
+                <button id="unkownErrorButton" type="button" onclick="document.getElementById('unkownErrorDialog').close()">Schliessen</button>
+            </dialog>
         </main>
         <footer>
             <p>Gemacht von Arun©</p>

@@ -3,15 +3,20 @@
  * Spielerstapel und Spielfeld im DOM auf.
  */
 
+import { backendFetch } from "./fetch.js"
+
 // Holt über /createCards die Startstapel aller Spieler im Raum.
 // Gibt {stacks: {farbe: {openCards, tenStack, handCards}}, playerColors: [...]} zurück, bei einem Fehler false.
 // Achtung: Jeder Aufruf mischt im Backend neu.
 export async function fetchStacks(roomId) {
-    let cards = await fetch("http://localhost:8000/createCards", {
+    const cards = await backendFetch("http://localhost:8000/createCards", {
             method: "Post",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({roomId})
         });
+
+    if (!cards) return;
+    
     if (cards.ok) {
         const data = await cards.json();
         return data;

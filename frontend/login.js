@@ -5,7 +5,7 @@
  * RoomID und Farbe als URL-Parameter (game.html?roomId=...&color=...) übergeben.
  */
 
-//todo ein warte Screen einblenden mit einem Button (der Button nur sichtbar für die Person die den Raum erstellt hat) mit dem Button sagt man beginnt das Spiel. Das ist wichtig damit die Karten richtigen dargestellt werden in create-stack.js
+import { backendFetch } from "./fetch.js"
 
 /**
  * Liest die aktuellen Formularwerte aus.
@@ -65,6 +65,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const startGameButton = document.querySelector("#startGame")
     const returnToStartScreen = document.querySelector("#joinOtherLobbey")
     let allWaitingScreenItems = document.querySelectorAll("#loadingScreen > *")
+    const falseJoinCodeButton = document.querySelector("#FalseJoinCodeButton")
+    const unkownErrorButton = document.querySelector("#unkownErrorButton")
+    const displayRoomCode = document.querySelector("#displayRoomCode")
     // Ausserhalb der Listener, weil der "Starte das Spiel"-Button sie später braucht.
     // Gesetzt werden sie beim Beitreten bzw. beim Erstellen eines Raums.
     let data
@@ -83,20 +86,32 @@ document.addEventListener("DOMContentLoaded", () => {
         color = getSubmitValues().color;
         roomId = getSubmitValues().roomId;
         // Meldet den Beitritt beim Backend (routes.py, join_room) und wartet auf die Antwort
-        const response = await fetch("http://localhost:8000/joinRoom", {
+        const response = await backendFetch("http://localhost:8000/joinRoom", {
             method: "Post",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({color, roomId})
-        });
-        // response.ok ist nur bei Status 200–299 true; 400, 404 und 409 landen im else
-        if (response.ok) {
+        })
+        if (!response) return; 
+        if (response.ok) { 
             data = await response.json(); // Antwort des Backends: {"roomId": ..., "color": ...}
-            console.log(data)
+            console.log(data);
+            const roomCode = data["roomId"]
+            displayRoomCode.textContent = roomCode
             openLobbyScreen()
         } else {
             console.log(response)
-            //todo den Error auf der Website anzeigen lassen
-        }
+            if (response.status === 404) {
+                document.getElementById('FalseJoinCodeDialog').showModal();
+            } else {
+                const showUnkownError = document.querySelector("#showUnkownError")
+                const errorDetail = await response.json()
+                const errorStatus = await response.status
+                const errorData = errorStatus + ": " + errorDetail.detail
+                showUnkownError.textContent = errorData
+                document.getElementById('unkownErrorDialog').showModal();
+            }
+            }
+            
     });
 
 
@@ -106,21 +121,36 @@ document.addEventListener("DOMContentLoaded", () => {
     createRoomButton.addEventListener("click", async () => {
         color = getSubmitValues().color;
         // Lässt das Backend einen Raum anlegen (routes.py, create_room); das Backend erzeugt die RoomID selbst
-        const response = await fetch("http://localhost:8000/createRoom", {
+        const response = await backendFetch("http://localhost:8000/createRoom", {
             method: "Post",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({color}),
         });
 
-        // Nur bei Erfolg den Warteraum anzeigen; bei einem Fehler passiert zurzeit nichts (siehe BUG-018)
+        if (!response) return;
         if (response.ok) {
             data = await response.json(); // enthält die neue RoomID, die der Spieler weitergeben muss
             roomId = data["roomId"] // beim Erstellen kommt die RoomID vom Backend, nicht aus dem Eingabefeld
             console.log(data)
+            const roomCode = data["roomId"]
+            displayRoomCode.textContent = roomCode
             openLobbyScreen()
+        } else {
+            const showUnkownError = document.querySelector("#showUnkownError")
+            const errorDetail = await response.json()
+            const errorStatus = await response.status
+            const errorData = errorStatus + ": " + errorDetail.detail
+            showUnkownError.textContent = errorData
+            document.getElementById('unkownErrorDialog').showModal();
         }
-    
-        
+    });
+
+    falseJoinCodeButton.addEventListener("click", () => {
+        document.getElementById('FalseJoinCodeDialog').close();
+    });
+
+    unkownErrorButton.addEventListener("click", () => {
+        document.getElementById('unkownErrorDialog').close();
     });
 
 
@@ -133,6 +163,8 @@ document.addEventListener("DOMContentLoaded", () => {
     returnToStartScreen.addEventListener("click", () => {
         joinOtherLobby()
     });
+
+    
 
 
 

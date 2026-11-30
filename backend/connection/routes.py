@@ -29,18 +29,18 @@ def join_room(data: joinRoomRequest):
     Fehler: 400 bei leerer Eingabe oder unbekannter Farbe,
     409 wenn die Farbe im Raum schon vergeben ist, 404 wenn der Raum nicht existiert.
     """
-    if not data.color.strip() or not data.roomId.strip():
+    if not data.color.strip():
             raise HTTPException(status_code=400, detail="Bitte eine Farbe auswählen.")
     
     elif not data.roomId.strip():
-                raise HTTPException(status_code=400, detail="Bitte eine RoomID eingeben")
+        raise HTTPException(status_code=400, detail="Bitte eine RoomID eingeben")
 
-    elif data.roomId in memory.rooms:
-        if data.color not in memory.rooms[data.roomId]["playerColors"]:
+    elif data.roomId.strip() in memory.rooms:
+        if data.color not in memory.rooms[data.roomId.strip()]["playerColors"]:
             if data.color in memory.acceptedColors:
-                memory.rooms[data.roomId]["playerColors"].append(data.color)
-                memory.rooms[data.roomId]["tenStack"][data.color] = 10  # jeder Spieler startet mit 10 Karten im Ligretto-Stapel
-                return {"roomId": data.roomId, "color": data.color} 
+                memory.rooms[data.roomId.strip()]["playerColors"].append(data.color)
+                memory.rooms[data.roomId.strip()]["tenStack"][data.color] = 10  # jeder Spieler startet mit 10 Karten im Ligretto-Stapel
+                return {"roomId": data.roomId.strip(), "color": data.color} 
             else:
                 raise HTTPException(status_code=400, detail="Diese Farbe ist nicht erlaubt.")
         else:
